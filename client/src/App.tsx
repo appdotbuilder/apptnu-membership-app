@@ -111,7 +111,7 @@ function App() {
 
   const renderNavigation = () => (
     <nav className="bg-green-700 text-white p-4 shadow-lg">
-      <div className="container mx-auto flex justify-between items-center">
+      <div className="w-full px-4 flex justify-between items-center">
         <div className="flex items-center space-x-2">
           <h1 className="text-2xl font-bold">🕌 APPTNU</h1>
           <Badge variant="secondary" className="bg-green-100 text-green-800">
@@ -171,7 +171,7 @@ function App() {
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
       {renderNavigation()}
       
-      <div className="container mx-auto px-4 py-8">
+      <div className="w-full px-4 py-8">
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-800 mb-4">
             🕌 Selamat Datang di APPTNU
@@ -179,13 +179,13 @@ function App() {
           <p className="text-xl text-gray-600 mb-6">
             Asosiasi Perpustakaan Perguruan Tinggi Nahdlatul Ulama
           </p>
-          <p className="text-lg text-gray-500 max-w-3xl mx-auto">
+          <p className="text-lg text-gray-500 w-full max-w-3xl mx-auto">
             Sistem pendaftaran dan perpanjangan keanggotaan untuk perpustakaan perguruan tinggi 
             yang tergabung dalam jaringan Nahdlatul Ulama
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <div className="grid md:grid-cols-2 gap-8 w-full max-w-4xl mx-auto">
           <Card className="border-green-200 hover:shadow-lg transition-shadow">
             <CardHeader className="text-center">
               <CardTitle className="text-2xl text-green-700 flex items-center justify-center space-x-2">
@@ -250,7 +250,7 @@ function App() {
         </div>
 
         <div className="mt-16 text-center">
-          <Card className="max-w-2xl mx-auto border-yellow-200 bg-yellow-50">
+          <Card className="w-full max-w-2xl mx-auto border-yellow-200 bg-yellow-50">
             <CardContent className="p-6">
               <h3 className="text-xl font-semibold text-gray-800 mb-3">
                 📞 Butuh Bantuan?

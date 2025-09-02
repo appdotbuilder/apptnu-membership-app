@@ -95,7 +95,7 @@ export function MemberDashboard({ authState, onRenewalRequest }: MemberDashboard
 
   if (!member) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="w-full px-4 py-8">
         <Alert variant="destructive">
           <AlertDescription>
             Data anggota tidak ditemukan. Silakan login ulang.
@@ -106,8 +106,8 @@ export function MemberDashboard({ authState, onRenewalRequest }: MemberDashboard
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-6xl mx-auto">
+    <div className="w-full px-4 py-8">
+      <div className="w-full max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between">

@@ -149,7 +149,7 @@ export function AdminDashboard({ authState }: AdminDashboardProps) {
 
   if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="w-full px-4 py-8">
         <Alert variant="destructive">
           <AlertDescription>
             Akses ditolak. Anda tidak memiliki izin untuk mengakses halaman admin.
@@ -160,8 +160,8 @@ export function AdminDashboard({ authState }: AdminDashboardProps) {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="w-full px-4 py-8">
+      <div className="w-full max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between">
