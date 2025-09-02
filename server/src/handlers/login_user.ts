@@ -1,47 +1,76 @@
+import { db } from '../db';
+import { usersTable, membersTable } from '../db/schema';
 import { type LoginInput, type AuthResponse } from '../schema';
+import { eq } from 'drizzle-orm';
+
+// Simple password hashing function for demo purposes
+const hashPassword = async (password: string): Promise<string> => {
+  // In a real application, use bcrypt or similar
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password + 'salt');
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+};
+
+// Simple JWT creation function for demo purposes
+const createJWT = (payload: object): string => {
+  // In a real application, use proper JWT library
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = btoa(JSON.stringify(payload));
+  const signature = btoa('signature'); // Simplified signature
+  return `${header}.${body}.${signature}`;
+};
 
 export async function loginUser(input: LoginInput): Promise<AuthResponse> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to:
-  // 1. Validate email and password against database
-  // 2. Check if user exists and password matches
-  // 3. Fetch associated member data if user is a member
-  // 4. Generate JWT authentication token
-  // 5. Return user data, member data (if applicable), and auth token
-  
-  return Promise.resolve({
-    user: {
-      id: 1,
-      email: input.email,
-      password_hash: 'hashed_password',
-      role: 'member' as const,
-      member_id: 1,
-      created_at: new Date(),
-      updated_at: new Date()
-    },
-    member: {
-      id: 1,
-      university_name: 'Sample University',
-      library_head_name: 'John Doe',
-      library_head_phone: '+62123456789',
-      pic_name: 'Jane Smith',
-      pic_phone: '+62987654321',
-      institution_address: 'Sample Address',
-      province: 'Sample Province',
-      institution_email: input.email,
-      library_email: 'library@sample.ac.id',
-      library_website_url: 'https://library.sample.ac.id',
-      opac_url: 'https://opac.sample.ac.id',
-      repository_url: 'https://repo.sample.ac.id',
-      is_connected_to_onesearch: true,
-      book_collection_count: 10000,
-      accreditation_status: 'A' as const,
-      membership_status: 'active' as const,
-      membership_start_date: new Date(),
-      membership_end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
-      created_at: new Date(),
-      updated_at: new Date()
-    },
-    token: 'jwt_token_placeholder'
-  });
+  try {
+    // Find user by email
+    const users = await db.select()
+      .from(usersTable)
+      .where(eq(usersTable.email, input.email))
+      .execute();
+
+    if (users.length === 0) {
+      throw new Error('Invalid email or password');
+    }
+
+    const user = users[0];
+
+    // Verify password (simplified - compare hashed passwords)
+    const inputPasswordHash = await hashPassword(input.password);
+    if (inputPasswordHash !== user.password_hash) {
+      throw new Error('Invalid email or password');
+    }
+
+    // Get member data if user has a member_id
+    let member = null;
+    if (user.member_id) {
+      const members = await db.select()
+        .from(membersTable)
+        .where(eq(membersTable.id, user.member_id))
+        .execute();
+
+      if (members.length > 0) {
+        member = members[0];
+      }
+    }
+
+    // Generate JWT token
+    const token = createJWT({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      memberId: user.member_id,
+      exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60) // 24 hours
+    });
+
+    return {
+      user,
+      member,
+      token
+    };
+  } catch (error) {
+    console.error('User login failed:', error);
+    throw error;
+  }
 }

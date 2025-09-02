@@ -1,24 +1,21 @@
+import { db } from '../db';
+import { certificatesTable } from '../db/schema';
 import { type GetMemberByIdInput, type Certificate } from '../schema';
+import { eq, desc } from 'drizzle-orm';
 
-export async function getMemberCertificates(input: GetMemberByIdInput): Promise<Certificate[]> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to:
-  // 1. Query all certificates for a specific member
-  // 2. Order by issue date (newest first)
-  // 3. Return array of certificate data for member dashboard
-  
-  const certificateNumber = `CERT-APPTNU-${new Date().getFullYear()}-${String(input.id).padStart(6, '0')}`;
-  const qrCode = `https://apptnu.org/validate-certificate/${certificateNumber}`;
-  
-  return Promise.resolve([
-    {
-      id: 1,
-      member_id: input.id,
-      certificate_number: certificateNumber,
-      qr_code: qrCode,
-      issued_at: new Date(),
-      valid_until: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-      created_at: new Date()
-    }
-  ]);
-}
+export const getMemberCertificates = async (input: GetMemberByIdInput): Promise<Certificate[]> => {
+  try {
+    // Query all certificates for the specific member, ordered by issued_at (newest first)
+    const results = await db.select()
+      .from(certificatesTable)
+      .where(eq(certificatesTable.member_id, input.id))
+      .orderBy(desc(certificatesTable.issued_at))
+      .execute();
+
+    // Return the certificates (no numeric conversion needed for this table)
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch member certificates:', error);
+    throw error;
+  }
+};

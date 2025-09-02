@@ -1,35 +1,20 @@
+import { db } from '../db';
+import { membersTable } from '../db/schema';
 import { type Member } from '../schema';
+import { desc } from 'drizzle-orm';
 
-export async function getAllMembers(): Promise<Member[]> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to:
-  // 1. Query all members from the database
-  // 2. Apply any necessary filtering or pagination
-  // 3. Return array of member data for admin panel
-  
-  return Promise.resolve([
-    {
-      id: 1,
-      university_name: 'Sample University',
-      library_head_name: 'John Doe',
-      library_head_phone: '+62123456789',
-      pic_name: 'Jane Smith',
-      pic_phone: '+62987654321',
-      institution_address: 'Sample Address',
-      province: 'Sample Province',
-      institution_email: 'institution@sample.ac.id',
-      library_email: 'library@sample.ac.id',
-      library_website_url: 'https://library.sample.ac.id',
-      opac_url: 'https://opac.sample.ac.id',
-      repository_url: 'https://repo.sample.ac.id',
-      is_connected_to_onesearch: true,
-      book_collection_count: 10000,
-      accreditation_status: 'A' as const,
-      membership_status: 'active' as const,
-      membership_start_date: new Date(),
-      membership_end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-      created_at: new Date(),
-      updated_at: new Date()
-    }
-  ]);
-}
+export const getAllMembers = async (): Promise<Member[]> => {
+  try {
+    // Query all members, ordered by creation date (newest first)
+    const results = await db.select()
+      .from(membersTable)
+      .orderBy(desc(membersTable.created_at))
+      .execute();
+
+    // Return results directly as no numeric conversions are needed for this table
+    return results;
+  } catch (error) {
+    console.error('Failed to get all members:', error);
+    throw error;
+  }
+};

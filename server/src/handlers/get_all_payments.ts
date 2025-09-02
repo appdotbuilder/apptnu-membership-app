@@ -1,43 +1,48 @@
+import { db } from '../db';
+import { paymentsTable } from '../db/schema';
 import { type GetPaymentsFilterInput, type Payment } from '../schema';
+import { eq, and, desc, SQL } from 'drizzle-orm';
 
-export async function getAllPayments(input?: GetPaymentsFilterInput): Promise<Payment[]> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to:
-  // 1. Query all payments from database with optional filtering
-  // 2. Apply status filter if provided
-  // 3. Apply payment type filter if provided
-  // 4. Apply pagination (limit/offset) if provided
-  // 5. Order by creation date (newest first)
-  // 6. Return array of payment data for admin panel
-  
-  return Promise.resolve([
-    {
-      id: 1,
-      member_id: 1,
-      payment_type: 'registration' as const,
-      amount: 200000,
-      status: 'success' as const,
-      midtrans_order_id: 'APPTNU-123456-1',
-      midtrans_transaction_id: 'TXN123456789',
-      payment_url: null,
-      paid_at: new Date(),
-      expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      created_at: new Date(),
-      updated_at: new Date()
-    },
-    {
-      id: 2,
-      member_id: 2,
-      payment_type: 'renewal' as const,
-      amount: 100000,
-      status: 'pending' as const,
-      midtrans_order_id: 'APPTNU-RENEWAL-789012-2',
-      midtrans_transaction_id: null,
-      payment_url: 'https://app.sandbox.midtrans.com/snap/v1/transactions/APPTNU-RENEWAL-789012-2/pay',
-      paid_at: null,
-      expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      created_at: new Date(),
-      updated_at: new Date()
+export const getAllPayments = async (input?: GetPaymentsFilterInput): Promise<Payment[]> => {
+  try {
+    // Set default values for pagination
+    const limit = input?.limit ?? 50;
+    const offset = input?.offset ?? 0;
+
+    // Build conditions array for filtering
+    const conditions: SQL<unknown>[] = [];
+
+    if (input?.status) {
+      conditions.push(eq(paymentsTable.status, input.status));
     }
-  ]);
-}
+
+    if (input?.payment_type) {
+      conditions.push(eq(paymentsTable.payment_type, input.payment_type));
+    }
+
+    // Execute query with conditional where clause
+    const results = conditions.length > 0
+      ? await db.select()
+          .from(paymentsTable)
+          .where(conditions.length === 1 ? conditions[0] : and(...conditions))
+          .orderBy(desc(paymentsTable.created_at))
+          .limit(limit)
+          .offset(offset)
+          .execute()
+      : await db.select()
+          .from(paymentsTable)
+          .orderBy(desc(paymentsTable.created_at))
+          .limit(limit)
+          .offset(offset)
+          .execute();
+
+    // Convert numeric fields back to numbers
+    return results.map(payment => ({
+      ...payment,
+      amount: parseFloat(payment.amount) // Convert string back to number
+    }));
+  } catch (error) {
+    console.error('Get all payments failed:', error);
+    throw error;
+  }
+};

@@ -1,34 +1,58 @@
+import { db } from '../db';
+import { membersTable, paymentsTable } from '../db/schema';
 import { type MemberRenewalInput, type PaymentResponse } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function renewMembership(input: MemberRenewalInput): Promise<PaymentResponse> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to:
-  // 1. Verify that the member exists and is eligible for renewal
-  // 2. Create a new payment record for renewal (amount: 100,000)
-  // 3. Generate unique order ID for Midtrans integration
-  // 4. Simulate Midtrans payment URL creation
-  // 5. Set payment expiration to 1 week from creation
-  // 6. Return payment data with payment URL for redirect
-  
-  const orderId = `APPTNU-RENEWAL-${Date.now()}-${input.member_id}`;
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 1 week from now
-  const renewalAmount = 100000; // Rp 100,000 for renewal
-  
-  return Promise.resolve({
-    payment: {
-      id: 2,
-      member_id: input.member_id,
-      payment_type: 'renewal' as const,
-      amount: renewalAmount,
-      status: 'pending' as const,
-      midtrans_order_id: orderId,
-      midtrans_transaction_id: null,
-      payment_url: `https://app.sandbox.midtrans.com/snap/v1/transactions/${orderId}/pay`,
-      paid_at: null,
-      expires_at: expiresAt,
-      created_at: new Date(),
-      updated_at: new Date()
-    },
-    payment_url: `https://app.sandbox.midtrans.com/snap/v1/transactions/${orderId}/pay`
-  });
-}
+export const renewMembership = async (input: MemberRenewalInput): Promise<PaymentResponse> => {
+  try {
+    // 1. Verify that the member exists
+    const members = await db.select()
+      .from(membersTable)
+      .where(eq(membersTable.id, input.member_id))
+      .execute();
+
+    if (members.length === 0) {
+      throw new Error('Member not found');
+    }
+
+    const member = members[0];
+
+    // 2. Check if member is eligible for renewal (must be active or expired)
+    if (!['active', 'expired'].includes(member.membership_status)) {
+      throw new Error('Member is not eligible for renewal');
+    }
+
+    // 3. Create a new payment record for renewal
+    const orderId = `APPTNU-RENEWAL-${Date.now()}-${input.member_id}`;
+    const renewalAmount = 100000; // Rp 100,000 for renewal
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 1 week from now
+    const paymentUrl = `https://app.sandbox.midtrans.com/snap/v1/transactions/${orderId}/pay`;
+
+    const result = await db.insert(paymentsTable)
+      .values({
+        member_id: input.member_id,
+        payment_type: 'renewal',
+        amount: renewalAmount.toString(), // Convert to string for numeric column
+        status: 'pending',
+        midtrans_order_id: orderId,
+        payment_url: paymentUrl,
+        expires_at: expiresAt
+      })
+      .returning()
+      .execute();
+
+    const payment = result[0];
+
+    // Convert numeric fields back to numbers before returning
+    return {
+      payment: {
+        ...payment,
+        amount: parseFloat(payment.amount)
+      },
+      payment_url: paymentUrl
+    };
+  } catch (error) {
+    console.error('Membership renewal failed:', error);
+    throw error;
+  }
+};
